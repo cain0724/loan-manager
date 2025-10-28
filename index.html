@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="description" content="대출 관리 트래커 - 대출금액, 이자, 납부일 관리">
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIuuMgOy2nCDqtIDrpqwg7Yq466OZ7YakIiwKICAic2hvcnRfbmFtZSI6ICLrjIzstpzqtIDrpqwiLAogICJzdGFydF91cmwiOiAiLiIsCiAgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCiAgImJhY2tncm91bmRfY29sb3IiOiAiI2ZmZmZmZiIsCiAgInRoZW1lX2NvbG9yIjogIiM0RjQ2RTUiLAogICJpY29ucyI6IFsKICAgIHsKICAgICAgInNyYyI6ICJkYXRhOmltYWdlL3N2Zyt4bWwsJTNDc3ZnIHhtbG5zPSdodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2Zycgdmlld0JveD0nMCAwIDEwMCAxMDAnJTNFJTNDcmVjdCB3aWR0aD0nMTAwJyBoZWlnaHQ9JzEwMCcgZmlsbD0nJTIzNEY0NkU1Jy8lM0UlM0N0ZXh0IHg9JzUwJTI1JyB5PSc1MCUyNScgZm9udC1zaXplPSc1MCcgdGV4dC1hbmNob3I9J21pZGRsZScgZHk9Jy4zZW0nJTNF8J+SsCUzQy90ZXh0JTNFJTNDL3N2ZyUzRSIsCiAgICAgICJzaXplcyI6ICIxOTJ4MTkyIiwKICAgICAgInR5cGUiOiAiaW1hZ2Uvc3ZnK3htbCIKICAgIH0sCiAgICB7CiAgICAgICJzcmMiOiAiZGF0YTppbWFnZS9zdmcreG1sLCUzQ3N2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAxMDAgMTAwJyUzRSUzQ3JlY3Qgd2lkdGg9JzEwMCcgaGVpZ2h0PScxMDAnIGZpbGw9JyUyMzRGNDZFNScvJTNFJTNDdGV4dCB4PSc1MCUyNScgeT0nNTAlMjUnIGZvbnQtc2l6ZT0nNTAnIHRleHQtYW5jaG9yPSdtaWRkbGUnIGR5PScuM2VtJyUzRfCfkrAlM0MvdGV4dCUzRSUzQy9zdmclM0UiLAogICAgICAic2l6ZXMiOiAiNTEyeDUxMiIsCiAgICAgICJ0eXBlIjogImltYWdlL3N2Zyt4bWwiCiAgICB9CiAgXQp9">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%234F46E5'/%3E%3Ctext x='50%25' y='50%25' font-size='50' text-anchor='middle' dy='.3em'%3E💰%3C/text%3E%3C/svg%3E">
+    <title>대출 관리 트래커</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        .install-prompt {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4F46E5;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            gap: 12px;
+        }
+        .install-prompt.show {
+            display: flex;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div id="installPrompt" class="install-prompt">
+        <span>📱 앱으로 설치하시겠어요?</span>
+        <button onclick="installApp()" class="bg-white text-indigo-600 px-4 py-2 rounded-lg font-semibold">설치</button>
+        <button onclick="dismissInstall()" class="text-white opacity-75">나중에</button>
+    </div>
+
+    <div class="p-6">
+        <div class="max-w-6xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-xl p-8 mb-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-3">
+                    <h1 class="text-3xl font-bold text-gray-800">💰 대출 관리</h1>
+                    <div class="flex gap-2 flex-wrap">
+                        <button onclick="showBackupMenu()" class="text-sm bg-indigo-600 text-white hover:bg-indigo-700 px-4 py-2 rounded-lg">
+                            💾 백업/복원
+                        </button>
+                        <button onclick="showInstallInstructions()" class="text-sm bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded-lg">
+                            📱 앱 설치
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl p-6 text-white">
+                        <div class="flex items-center mb-2">
+                            <span class="text-2xl mr-2">💵</span>
+                            <span class="text-sm opacity-90">총 대출금액</span>
+                        </div>
+                        <p id="totalPrincipal" class="text-3xl font-bold">0원</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl p-6 text-white">
+                        <div class="flex items-center mb-2">
+                            <span class="text-2xl mr-2">📉</span>
+                            <span class="text-sm opacity-90">월 총 상환금액</span>
+                        </div>
+                        <p id="totalInterest" class="text-3xl font-bold">0원</p>
+                    </div>
+                    
+                    <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl p-6 text-white">
+                        <div class="flex items-center mb-2">
+                            <span class="text-2xl mr-2">📋</span>
+                            <span class="text-sm opacity-90">관리 중인 대출</span>
+                        </div>
+                        <p id="totalLoans" class="text-3xl font-bold">0건</p>
+                    </div>
+                </div>
+
+                <button onclick="openNewLoanForm()" class="flex items-center gap-2 bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition mb-6 w-full md:w-auto justify-center">
+                    <span class="text-xl">➕</span>
+                    새 대출 추가
+                </button>
+
+                <div id="formContainer" class="bg-gray-50 rounded-xl p-6 mb-6 hidden">
+                    <h3 id="formTitle" class="text-lg font-semibold mb-4">대출 정보 입력</h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        <input type="text" id="loanName" placeholder="대출명 (예: 신한은행 주택담보대출)*" class="border rounded-lg px-4 py-3 text-base">
+                        <input type="number" id="principal" placeholder="대출금액 (원)*" class="border rounded-lg px-4 py-3 text-base">
+                        <input type="number" step="0.01" id="interestRate" placeholder="연 금리 (%)*" class="border rounded-lg px-4 py-3 text-base">
+                        <input type="number" id="monthlyPayment" placeholder="월 상환금액 (원, 선택)" class="border rounded-lg px-4 py-3 text-base">
+                        <input type="number" min="1" max="31" id="paymentDate" placeholder="이자 납부일 (1-31일)" class="border rounded-lg px-4 py-3 text-base">
+                        <input type="date" id="startDate" placeholder="대출 시작일" class="border rounded-lg px-4 py-3 text-base">
+                        <input type="text" id="note" placeholder="메모 (선택)" class="border rounded-lg px-4 py-3 text-base">
+                    </div>
+                    <div class="flex flex-col md:flex-row gap-3 mt-4">
+                        <button onclick="saveLoan()" class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 text-base">저장</button>
+                        <button onclick="cancelForm()" class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 text-base">취소</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loansList" class="grid grid-cols-1 gap-4"></div>
+        </div>
+    </div>
+
+    <div id="installModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full">
+            <h3 class="text-xl font-bold mb-4">📱 앱 설치 방법</h3>
+            <div class="space-y-4 text-sm text-gray-700">
+                <div>
+                    <p class="font-semibold mb-2">🤖 안드로이드 (Chrome):</p>
+                    <ol class="list-decimal list-inside space-y-1 ml-2">
+                        <li>우측 상단 메뉴(⋮) 클릭</li>
+                        <li>"홈 화면에 추가" 또는 "앱 설치" 선택</li>
+                        <li>설치 버튼 클릭</li>
+                    </ol>
+                </div>
+                <div>
+                    <p class="font-semibold mb-2">🍎 iOS (Safari):</p>
+                    <ol class="list-decimal list-inside space-y-1 ml-2">
+                        <li>하단 공유 버튼 클릭</li>
+                        <li>"홈 화면에 추가" 선택</li>
+                        <li>추가 버튼 클릭</li>
+                    </ol>
+                </div>
+                <div class="bg-blue-50 p-3 rounded-lg">
+                    <p class="text-xs">💡 설치 후 홈 화면에서 일반 앱처럼 사용하실 수 있습니다!</p>
+                </div>
+            </div>
+            <button onclick="closeModal()" class="mt-6 w-full bg-indigo-600 text-white py-3 rounded-lg hover:bg-indigo-700">확인</button>
+        </div>
+    </div>
+
+    <div id="backupModal" class="fixed inset-0 bg-black bg-opacity-50 hidden p-4 z-50" style="display: none;">
+        <div class="flex items-center justify-center min-h-screen">
+            <div class="bg-white rounded-2xl p-6 max-w-md w-full">
+                <h3 class="text-xl font-bold mb-4">💾 백업 및 복원</h3>
+                <div class="space-y-3">
+                    <button onclick="exportToExcel()" class="w-full bg-green-600 text-white py-3 px-4 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2">
+                        <span>📊</span>
+                        <span>엑셀로 내보내기 (CSV)</span>
+                    </button>
+                    <button onclick="downloadBackup()" class="w-full bg-blue-600 text-white py-3 px-4 rounded-lg hover:bg-blue-700 flex items-center justify-center gap-2">
+                        <span>💾</span>
+                        <span>백업 파일 다운로드</span>
+                    </button>
+                    <div class="border-t pt-3">
+                        <label class="w-full bg-purple-600 text-white py-3 px-4 rounded-lg hover:bg-purple-700 flex items-center justify-center gap-2 cursor-pointer">
+                            <span>📂</span>
+                            <span>백업 파일 복원하기</span>
+                            <input type="file" id="restoreFile" accept=".json" onchange="restoreBackup()" class="hidden">
+                        </label>
+                    </div>
+                    <div class="bg-yellow-50 p-3 rounded-lg text-xs text-gray-700">
+                        <p class="font-semibold mb-1">💡 사용 팁:</p>
+                        <ul class="list-disc list-inside space-y-1 ml-2">
+                            <li>엑셀: 스프레드시트로 확인/편집</li>
+                            <li>백업: 다른 기기로 데이터 이동</li>
+                            <li>복원: 백업 파일로 데이터 불러오기</li>
+                        </ul>
+                    </div>
+                </div>
+                <button onclick="closeBackupModal()" class="mt-4 w-full bg-gray-300 text-gray-700 py-3 rounded-lg hover:bg-gray-400">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var loans = [];
+        var deferredPrompt;
+        var editingLoanId = null;
+
+        function loadLoans() {
+            var saved = localStorage.getItem('loans');
+            if (saved) {
+                loans = JSON.parse(saved);
+            }
+            renderLoans();
+        }
+
+        function saveToStorage() {
+            localStorage.setItem('loans', JSON.stringify(loans));
+        }
+
+        function openNewLoanForm() {
+            editingLoanId = null;
+            clearForm();
+            document.getElementById('formTitle').textContent = '대출 정보 입력';
+            document.getElementById('formContainer').classList.remove('hidden');
+        }
+
+        function cancelForm() {
+            document.getElementById('formContainer').classList.add('hidden');
+            editingLoanId = null;
+            clearForm();
+        }
+
+        function saveLoan() {
+            var name = document.getElementById('loanName').value;
+            var principal = parseFloat(document.getElementById('principal').value);
+            var interestRate = parseFloat(document.getElementById('interestRate').value);
+            var monthlyPayment = parseFloat(document.getElementById('monthlyPayment').value) || 0;
+            var paymentDate = document.getElementById('paymentDate').value;
+            var startDate = document.getElementById('startDate').value;
+            var note = document.getElementById('note').value;
+
+            if (!name || !principal || !interestRate) {
+                alert('대출명, 대출금액, 금리는 필수 입력 항목입니다.');
+                return;
+            }
+
+            if (editingLoanId) {
+                for (var i = 0; i < loans.length; i++) {
+                    if (loans[i].id === editingLoanId) {
+                        loans[i].name = name;
+                        loans[i].principal = principal;
+                        loans[i].interestRate = interestRate;
+                        loans[i].monthlyPayment = monthlyPayment;
+                        loans[i].paymentDate = paymentDate;
+                        loans[i].startDate = startDate;
+                        loans[i].note = note;
+                        break;
+                    }
+                }
+                editingLoanId = null;
+            } else {
+                var newLoan = {
+                    id: Date.now().toString(),
+                    name: name,
+                    principal: principal,
+                    interestRate: interestRate,
+                    monthlyPayment: monthlyPayment,
+                    paymentDate: paymentDate,
+                    startDate: startDate,
+                    note: note,
+                    createdAt: new Date().toISOString()
+                };
+                loans.push(newLoan);
+            }
+
+            saveToStorage();
+            renderLoans();
+            clearForm();
+            cancelForm();
+        }
+
+        function deleteLoan(id) {
+            if (confirm('이 대출 정보를 삭제하시겠습니까?')) {
+                var newLoans = [];
+                for (var i = 0; i < loans.length; i++) {
+                    if (loans[i].id !== id) {
+                        newLoans.push(loans[i]);
+                    }
+                }
+                loans = newLoans;
+                saveToStorage();
+                renderLoans();
+            }
+        }
+
+        function editLoan(id) {
+            var loan = null;
+            for (var i = 0; i < loans.length; i++) {
+                if (loans[i].id === id) {
+                    loan = loans[i];
+                    break;
+                }
+            }
+            
+            if (loan) {
+                editingLoanId = id;
+                document.getElementById('formTitle').textContent = '대출 정보 수정';
+                document.getElementById('loanName').value = loan.name;
+                document.getElementById('principal').value = loan.principal;
+                document.getElementById('interestRate').value = loan.interestRate;
+                document.getElementById('monthlyPayment').value = loan.monthlyPayment || '';
+                document.getElementById('paymentDate').value = loan.paymentDate || '';
+                document.getElementById('startDate').value = loan.startDate || '';
+                document.getElementById('note').value = loan.note || '';
+                
+                document.getElementById('formContainer').classList.remove('hidden');
+                document.getElementById('formContainer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('loanName').value = '';
+            document.getElementById('principal').value = '';
+            document.getElementById('interestRate').value = '';
+            document.getElementById('monthlyPayment').value = '';
+            document.getElementById('paymentDate').value = '';
+            document.getElementById('startDate').value = '';
+            document.getElementById('note').value = '';
+        }
+
+        function calculateMonthlyInterest(principal, rate) {
+            return Math.round(principal * (rate / 100) / 12);
+        }
+
+        function getDaysUntilPayment(paymentDate) {
+            if (!paymentDate) return null;
+            var today = new Date();
+            var currentMonth = today.getMonth();
+            var currentYear = today.getFullYear();
+            var payment = new Date(currentYear, currentMonth, parseInt(paymentDate));
+            
+            if (payment < today) {
+                payment.setMonth(payment.getMonth() + 1);
+            }
+            
+            return Math.ceil((payment - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function renderLoans() {
+            var container = document.getElementById('loansList');
+            
+            if (loans.length === 0) {
+                container.innerHTML = '<div class="bg-white rounded-xl p-12 text-center text-gray-500">' +
+                    '<div class="text-6xl mb-4">📅</div>' +
+                    '<p class="text-lg">등록된 대출이 없습니다.</p>' +
+                    '<p class="text-sm mt-2">위의 \'새 대출 추가\' 버튼을 눌러 시작하세요.</p>' +
+                    '</div>';
+            } else {
+                var html = '';
+                for (var i = 0; i < loans.length; i++) {
+                    var loan = loans[i];
+                    var monthlyInterest = calculateMonthlyInterest(loan.principal, loan.interestRate);
+                    var daysUntil = getDaysUntilPayment(loan.paymentDate);
+                    var isUrgent = daysUntil !== null && daysUntil <= 3;
+                    
+                    html += '<div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition">' +
+                        '<div class="flex justify-between items-start mb-4">' +
+                        '<div class="flex-1">' +
+                        '<h3 class="text-xl font-bold text-gray-800 break-words">' + loan.name + '</h3>';
+                    
+                    if (loan.startDate) {
+                        html += '<p class="text-sm text-gray-500 mt-1">시작일: ' + loan.startDate + '</p>';
+                    }
+                    
+                    html += '</div>' +
+                        '<div class="flex gap-2">' +
+                        '<button onclick="editLoan(\'' + loan.id + '\')" class="text-blue-500 hover:text-blue-700 text-2xl flex-shrink-0">✏️</button>' +
+                        '<button onclick="deleteLoan(\'' + loan.id + '\')" class="text-red-500 hover:text-red-700 text-2xl flex-shrink-0">🗑️</button>' +
+                        '</div>' +
+                        '</div>' +
+                        '<div class="grid grid-cols-2 gap-4 mb-4">' +
+                        '<div>' +
+                        '<p class="text-sm text-gray-500">대출금액</p>' +
+                        '<p class="text-lg font-semibold text-gray-800">' + loan.principal.toLocaleString() + '원</p>' +
+                        '</div>' +
+                        '<div>' +
+                        '<p class="text-sm text-gray-500">연 금리</p>' +
+                        '<p class="text-lg font-semibold text-blue-600">' + loan.interestRate + '%</p>' +
+                        '</div>' +
+                        '<div>' +
+                        '<p class="text-sm text-gray-500">월 이자 (예상)</p>' +
+                        '<p class="text-lg font-semibold text-purple-600">' + monthlyInterest.toLocaleString() + '원</p>' +
+                        '</div>';
+                    
+                    if (loan.monthlyPayment > 0) {
+                        html += '<div>' +
+                            '<p class="text-sm text-gray-500">월 상환금액</p>' +
+                            '<p class="text-lg font-semibold text-green-600">' + loan.monthlyPayment.toLocaleString() + '원</p>' +
+                            '</div>';
+                    }
+                    
+                    html += '</div>';
+                    
+                    if (loan.paymentDate) {
+                        html += '<div class="flex items-center gap-2 bg-blue-50 rounded-lg p-3">' +
+                            '<span class="text-xl">📅</span>' +
+                            '<span class="text-sm text-gray-700">' +
+                            '매월 ' + loan.paymentDate + '일 납부';
+                        
+                        if (daysUntil !== null) {
+                            var colorClass = isUrgent ? 'text-red-600' : 'text-blue-600';
+                            html += '<span class="ml-2 font-semibold ' + colorClass + '">(' + daysUntil + '일 남음)</span>';
+                        }
+                        
+                        html += '</span></div>';
+                    }
+                    
+                    if (loan.note) {
+                        html += '<div class="mt-3 p-3 bg-gray-50 rounded-lg">' +
+                            '<p class="text-sm text-gray-600 break-words">' + loan.note + '</p>' +
+                            '</div>';
+                    }
+                    
+                    html += '</div>';
+                }
+                container.innerHTML = html;
+            }
+
+            updateSummary();
+        }
+
+        function updateSummary() {
+            var totalPrincipal = 0;
+            var totalPayment = 0;
+            
+            for (var i = 0; i < loans.length; i++) {
+                totalPrincipal += loans[i].principal;
+                if (loans[i].monthlyPayment > 0) {
+                    totalPayment += loans[i].monthlyPayment;
+                } else {
+                    totalPayment += calculateMonthlyInterest(loans[i].principal, loans[i].interestRate);
+                }
+            }
+
+            document.getElementById('totalPrincipal').textContent = totalPrincipal.toLocaleString() + '원';
+            document.getElementById('totalInterest').textContent = totalPayment.toLocaleString() + '원';
+            document.getElementById('totalLoans').textContent = loans.length + '건';
+        }
+
+        function showInstallInstructions() {
+            document.getElementById('installModal').classList.remove('hidden');
+            document.getElementById('installModal').classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('installModal').classList.add('hidden');
+            document.getElementById('installModal').classList.remove('flex');
+        }
+
+        function showBackupMenu() {
+            var modal = document.getElementById('backupModal');
+            modal.style.display = 'block';
+            modal.classList.remove('hidden');
+        }
+
+        function closeBackupModal() {
+            var modal = document.getElementById('backupModal');
+            modal.style.display = 'none';
+            modal.classList.add('hidden');
+        }
+
+        function exportToExcel() {
+            if (loans.length === 0) {
+                alert('내보낼 대출 정보가 없습니다.');
+                return;
+            }
+
+            var csv = '\uFEFF대출명,대출금액(원),연금리(%),월상환금액(원),월예상이자(원),이자납부일,대출시작일,메모\n';
+            
+            for (var i = 0; i < loans.length; i++) {
+                var loan = loans[i];
+                var monthlyInterest = calculateMonthlyInterest(loan.principal, loan.interestRate);
+                var row = [
+                    '"' + loan.name + '"',
+                    loan.principal,
+                    loan.interestRate,
+                    loan.monthlyPayment || '',
+                    monthlyInterest,
+                    loan.paymentDate || '',
+                    loan.startDate || '',
+                    '"' + (loan.note || '') + '"'
+                ];
+                csv += row.join(',') + '\n';
+            }
+
+            var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            var link = document.createElement('a');
+            var url = URL.createObjectURL(blob);
+            var date = new Date().toISOString().split('T')[0];
+            link.setAttribute('href', url);
+            link.setAttribute('download', '대출관리_' + date + '.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('CSV 파일이 다운로드되었습니다!\n엑셀이나 구글 스프레드시트에서 열 수 있습니다.');
+        }
+
+        function downloadBackup() {
+            if (loans.length === 0) {
+                alert('백업할 대출 정보가 없습니다.');
+                return;
+            }
+
+            var backup = {
+                version: '1.0',
+                date: new Date().toISOString(),
+                loans: loans
+            };
+
+            var json = JSON.stringify(backup, null, 2);
+            var blob = new Blob([json], { type: 'application/json' });
+            var link = document.createElement('a');
+            var url = URL.createObjectURL(blob);
+            var date = new Date().toISOString().split('T')[0];
+            link.setAttribute('href', url);
+            link.setAttribute('download', '대출관리_백업_' + date + '.json');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            alert('백업 파일이 다운로드되었습니다!\n이 파일로 다른 기기에서 복원할 수 있습니다.');
+        }
+
+        function restoreBackup() {
+            var fileInput = document.getElementById('restoreFile');
+            var file = fileInput.files[0];
+            
+            if (!file) return;
+
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    var backup = JSON.parse(e.target.result);
+                    
+                    if (!backup.loans || !Array.isArray(backup.loans)) {
+                        alert('올바른 백업 파일이 아닙니다.');
+                        return;
+                    }
+
+                    var confirmMsg = '현재 데이터(' + loans.length + '건)를 백업 데이터(' + backup.loans.length + '건)로 교체하시겠습니까?\n\n현재 데이터는 삭제됩니다!';
+                    
+                    if (confirm(confirmMsg)) {
+                        loans = backup.loans;
+                        saveToStorage();
+                        renderLoans();
+                        closeBackupModal();
+                        alert('복원이 완료되었습니다!');
+                    }
+                } catch (error) {
+                    alert('백업 파일을 읽는 중 오류가 발생했습니다.');
+                }
+                fileInput.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installPrompt').classList.add('show');
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(function(choiceResult) {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('앱 설치됨');
+                    }
+                    deferredPrompt = null;
+                    document.getElementById('installPrompt').classList.remove('show');
+                });
+            } else {
+                showInstallInstructions();
+            }
+        }
+
+        function dismissInstall() {
+            document.getElementById('installPrompt').classList.remove('show');
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                var swCode = 'self.addEventListener("install", function(e) { self.skipWaiting(); }); self.addEventListener("activate", function(e) { self.clients.claim(); }); self.addEventListener("fetch", function(e) { e.respondWith(caches.match(e.request).then(function(response) { return response || fetch(e.request); })); });';
+                var blob = new Blob([swCode], { type: 'application/javascript' });
+                var swUrl = URL.createObjectURL(blob);
+                navigator.serviceWorker.register(swUrl);
+            });
+        }
+
+        window.onload = loadLoans;
+    </script>
+</body>
+</html>
